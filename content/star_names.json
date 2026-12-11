@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "generated": "2026-12-10",
+    "purpose": "Friendlier designations (HD/HR/HIP/TYC/proper name) for 5 Carina beacon stars in the Roman image, cross-matched from Gaia DR3 positions.",
+    "match_radius_arcsec": 2.0,
+    "sources_status": {
+      "SIMBAD_CDS": "DOWN on retry (sim-tap capabilities endpoint 404) — still unreachable 2026-12-10",
+      "VizieR_CDS": "DOWN on retry (viz-bin/votable 404) — still unreachable 2026-12-10",
+      "HEASARC_Xamin_TAP": "REACHABLE — used for all matches (tables: hipparcos, tycho2, bsc5p)"
+    },
+    "method": "HEASARC Xamin TAP cone searches. HD from the Hipparcos 'hd_id' column; HR from the Bright Star Catalogue (bsc5p); HIP from Hipparcos; TYC from Tycho-2. Separations computed against Gaia DR3 (epoch ~2016); Hipparcos/Tycho positions are epoch ~1991.25, so proper-motion-propagated separations are also given.",
+    "proper_names": "None. None of these five are named stars; SIMBAD (the authority for 'NAME' designations) was down, but these are ordinary catalogue stars with no established proper names."
+  },
+  "stars": [
+    {
+      "nickname": "Lighthouse",
+      "gaia_dr3": "Gaia DR3 5350588691660896128",
+      "ra": 159.68727,
+      "dec": -59.18299,
+      "G_mag": 4.06,
+      "result": "matched",
+      "friendly_name": "HD 92397",
+      "HD": "HD 92397",
+      "HR": "HR 4177",
+      "HIP": "HIP 52102",
+      "TYC": "TYC 8613-3365-1",
+      "proper_name": null,
+      "spectral_type": "K4/K5 III",
+      "V_mag": 4.66,
+      "match": {
+        "catalog": "Hipparcos (J1991.25) + BSC + Tycho-2",
+        "raw_sep_arcsec": 0.52,
+        "pm_propagated_2016_sep_arcsec": 0.17,
+        "within_2arcsec": true,
+        "confidence": "high"
+      },
+      "note": "Bright red giant; the predicted HD number is confirmed. HD 92397 = HR 4177 = HIP 52102."
+    },
+    {
+      "nickname": "Diamond",
+      "gaia_dr3": "Gaia DR3 5350618614670139136",
+      "ra": 159.74734,
+      "dec": -58.81675,
+      "G_mag": 5.05,
+      "result": "matched",
+      "friendly_name": "HD 92436",
+      "HD": "HD 92436",
+      "HR": "HR 4179",
+      "HIP": "HIP 52127",
+      "TYC": "TYC 8613-491-1",
+      "proper_name": null,
+      "spectral_type": "M1 III",
+      "V_mag": 5.92,
+      "match": {
+        "catalog": "Hipparcos (J1991.25) + BSC + Tycho-2",
+        "raw_sep_arcsec": 2.71,
+        "pm_propagated_2016_sep_arcsec": 0.79,
+        "within_2arcsec": false,
+        "confidence": "high"
+      },
+      "note": "Raw 1991.25 position is 2.71\" from Gaia (just outside the 2\" window) ONLY because this is a high-proper-motion star (mu ~ 78 mas/yr); propagated to the Gaia epoch it falls to 0.79\". Unambiguous single match within 10\". HD 92436 = HR 4179 = HIP 52127."
+    },
+    {
+      "nickname": "Low Lantern",
+      "gaia_dr3": "Gaia DR3 5254555868638861312",
+      "ra": 159.1364,
+      "dec": -59.19032,
+      "G_mag": 7.02,
+      "result": "matched",
+      "friendly_name": "HD 92072",
+      "HD": "HD 92072",
+      "HR": null,
+      "HIP": "HIP 51934",
+      "TYC": "TYC 8613-2011-1",
+      "proper_name": null,
+      "spectral_type": "B5 V",
+      "V_mag": 7.04,
+      "match": {
+        "catalog": "Hipparcos (J1991.25) + Tycho-2",
+        "raw_sep_arcsec": 0.51,
+        "pm_propagated_2016_sep_arcsec": 0.16,
+        "within_2arcsec": true,
+        "confidence": "high"
+      },
+      "note": "Blue main-sequence star. Has HD + HIP but no HR (too faint for the Bright Star Catalogue). HD 92072 = HIP 51934."
+    },
+    {
+      "nickname": "High Spark",
+      "gaia_dr3": "Gaia DR3 5350775471199586944",
+      "ra": 159.54528,
+      "dec": -58.28877,
+      "G_mag": 8.24,
+      "result": "matched",
+      "friendly_name": "TYC 8613-2034-1",
+      "HD": null,
+      "HR": null,
+      "HIP": null,
+      "TYC": "TYC 8613-2034-1",
+      "proper_name": null,
+      "spectral_type": null,
+      "V_mag": 8.32,
+      "match": {
+        "catalog": "Tycho-2",
+        "raw_sep_arcsec": 0.02,
+        "pm_propagated_2016_sep_arcsec": null,
+        "within_2arcsec": true,
+        "confidence": "high"
+      },
+      "note": "No HD/HR/HIP (too faint for Hipparcos and the HD/BSC catalogues); best friendly designation is its Tycho-2 number. Not Gaia-only."
+    },
+    {
+      "nickname": "Edge Watcher",
+      "gaia_dr3": "Gaia DR3 5351546224528759424",
+      "ra": 159.09848,
+      "dec": -57.94221,
+      "G_mag": 8.51,
+      "result": "matched",
+      "friendly_name": "TYC 8609-888-1",
+      "HD": null,
+      "HR": null,
+      "HIP": null,
+      "TYC": "TYC 8609-888-1",
+      "proper_name": null,
+      "spectral_type": null,
+      "V_mag": 8.71,
+      "match": {
+        "catalog": "Tycho-2",
+        "raw_sep_arcsec": 0.27,
+        "pm_propagated_2016_sep_arcsec": null,
+        "within_2arcsec": true,
+        "confidence": "high"
+      },
+      "note": "No HD/HR/HIP (too faint); best friendly designation is its Tycho-2 number. Not Gaia-only."
+    }
+  ]
+}

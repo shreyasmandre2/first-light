@@ -1,0 +1,122 @@
+[
+  {
+    "key": "star_hopping",
+    "title": "Star-hopping",
+    "short": "Can't point straight at a faint target? Hop to it — start at a bright star you can find, then step from one star pattern to the next until you arrive.",
+    "deep": "Star-hopping is how observers reach objects too faint to see directly. You begin at a bright, unmistakable anchor, then follow a chain of recognisable shapes — a little triangle here, a curved line of three stars there — each one pointing to the next, until the final hop lands on your target. The trick is to memorise short, distinctive patterns rather than single stars, and to know roughly how big a jump each step covers so you don't overshoot. It's the same skill whether you're nudging a backyard telescope by hand or panning across a Roman image on a screen: find the beacon, then travel by landmarks.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Star_hopping",
+      "label": "Star-hopping · Wikipedia"
+    }
+  },
+  {
+    "key": "radec_grid",
+    "title": "The RA/Dec sky grid",
+    "short": "The sky has an address system like a globe: declination is latitude (how far north or south) and right ascension is longitude (how far around).",
+    "deep": "Astronomers pin every object to a grid fixed to the sky, not to the ground. Declination runs from +90° at the north celestial pole to −90° at the south, exactly like latitude. Right ascension plays the part of longitude, but it's measured in hours, minutes and seconds — 24 hours wrapping once around the sky — because the heavens appear to turn through 24 hours as the Earth spins. Give any star its RA and Dec and anyone, anywhere, with any telescope can point to the very same spot. Every star in this Carina image carries such an address, which is exactly how their positions were locked onto the picture.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Equatorial_coordinate_system",
+      "label": "The equatorial (RA/Dec) system · Wikipedia"
+    }
+  },
+  {
+    "key": "field_orientation",
+    "title": "Which way is up? Reading orientation",
+    "short": "A telescope view can be rotated or even mirror-flipped, so 'up' in the picture usually isn't north. Astronomers mark the real directions instead of trusting the frame.",
+    "deep": "How a star field lands on your eyepiece or detector depends on the optics, the mirrors and how the camera is turned — so north can end up sideways, and many telescopes flip the image left-for-right as well. To avoid confusion astronomers don't say 'up' and 'left'; they give a position angle, measured on the sky from north rotating toward east. Images usually come with a small compass showing where north and east point, and by convention an image drawn 'north-up' has east to the left — the opposite of a road map. Before you navigate a new frame, find north first; then every direction you read off it will be real.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Position_angle",
+      "label": "Position angle · Wikipedia"
+    }
+  },
+  {
+    "key": "angular_scale",
+    "title": "Angular scale and zoom",
+    "short": "Distances in the sky are measured as angles, not metres. Zooming in trades a wide view for a narrow one — you see less sky but in far more detail.",
+    "deep": "Because we can't stretch a tape measure between two stars, we measure the angle between them as seen from Earth — the full Moon, for instance, spans about half a degree. A telescope's field of view is simply how big a patch of sky fits in the frame. Zoom in and that patch shrinks: the same detector now spreads across a smaller angle, so each pixel covers less sky and fine detail springs out, but the surrounding landmarks drop off the edges. Good navigators zoom out to recognise the big pattern and plan a route, then zoom in to work the details — always keeping a rough sense of how many arc-minutes the view spans at each step.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Field_of_view",
+      "label": "Field of view · Wikipedia"
+    }
+  },
+  {
+    "key": "apparent_vs_absolute",
+    "title": "Apparent vs absolute magnitude",
+    "short": "Apparent magnitude is how bright a star looks from Earth; absolute magnitude is how bright it truly is. A nearby dim bulb can outshine a distant searchlight.",
+    "deep": "A star can look bright for two very different reasons: it is genuinely luminous, or it just happens to be nearby. Apparent magnitude measures the first thing we notice — brightness as seen from Earth. Absolute magnitude strips distance out by asking how bright each star would look if they were all lined up at the same standard distance (10 parsecs, about 33 light-years). Compare the two and you learn a star's real power: the Sun is dazzling in our sky yet utterly ordinary in absolute terms, while a faint speck in this image might be a giant thousands of light-years away. Knowing the difference stops you mistaking nearness for grandeur.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Absolute_magnitude",
+      "label": "Absolute magnitude · Wikipedia"
+    }
+  },
+  {
+    "key": "magnitude_scale",
+    "title": "The backwards magnitude scale",
+    "short": "Star brightness runs backwards — smaller numbers mean brighter stars — and it's stretched so that each 5 steps is a hundredfold change in light.",
+    "deep": "The scale is over two thousand years old: Greek astronomers ranked the brightest stars 'first magnitude' and the faintest they could see 'sixth', so the numbers climb as the light fades. When it was later pinned to physics, one magnitude was defined so that exactly 5 whole steps equal a factor of 100 in brightness — making the scale logarithmic, like the ones for earthquakes or sound. That's why a magnitude-1 star is about 2.5 times brighter than magnitude 2, and 100 times brighter than magnitude 6. The brightest things spill past zero into negative numbers: Sirius sits at −1.5, Venus near −4, the full Moon about −13. Reading these numbers at a glance is the first skill of sky navigation.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Apparent_magnitude",
+      "label": "The magnitude scale · Wikipedia"
+    }
+  },
+  {
+    "key": "parallax",
+    "title": "Parallax: measuring distance",
+    "short": "Hold a finger up and blink each eye in turn — it jumps against the background. Stars do the same tiny jump as Earth orbits the Sun, and nearer ones jump more.",
+    "deep": "Parallax is the most direct way we know distances to the stars. As Earth travels from one side of its orbit to the other over six months, a nearby star appears to shift slightly against the far more distant background — the closer the star, the bigger the shift. The shift is minuscule: even the nearest star moves by under one arc-second, a coin seen from kilometres away. Measure that angle and simple geometry gives the distance; in fact the unit 'parsec' is defined by it. The Gaia mission measured parallaxes for over a billion stars this way, which is how we can tell which stars in this scene sit in front of the Carina clouds and which lie far beyond them.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Stellar_parallax",
+      "label": "Measuring distance by parallax · Wikipedia"
+    }
+  },
+  {
+    "key": "proper_motion",
+    "title": "Proper motion: stars that drift",
+    "short": "Stars aren't truly fixed — each one slowly slides across the sky over the years. That creep is called proper motion.",
+    "deep": "The constellations look permanent, but every star is racing through the galaxy, and over time that motion shows up as a slow drift across the sky called proper motion. It's tiny — usually a fraction of an arc-second per year — but real and measurable; Barnard's Star, the speed champion, crosses a full Moon's width in under two centuries. Nearby stars drift fastest, so proper motion is yet another clue to distance. It matters for navigation too: a precise star catalogue must be 'propagated' to the exact date a picture was taken, nudging each star to where it actually is now. One beacon in this very image sits over two arc-seconds from its 1991 catalogue position for exactly this reason — twenty-five years of proper motion.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Proper_motion",
+      "label": "How stars drift · Wikipedia"
+    }
+  },
+  {
+    "key": "colour_temperature",
+    "title": "A star's colour is its temperature",
+    "short": "A star's colour tells you how hot it is: blue-white stars are the hottest, yellow ones middling, and red stars the coolest — the opposite of the hot and cold taps.",
+    "deep": "Stars glow because they are hot, and the colour of that glow is set by temperature, just like metal heating in a forge from red to orange to white. The hottest stars burn blue-white at tens of thousands of degrees; the Sun is a middling yellow near 5,500°C; the coolest shine a deep red. Astronomers measure the colour precisely by comparing a star's brightness through a blue filter and a red one — its 'colour index' — and read the temperature straight off. One caution for navigators: pictures processed for beauty, like this one, often push the colours for impact, so treat the hues you see as a guide rather than a true measurement.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Color_index",
+      "label": "Colour as a thermometer · Wikipedia"
+    }
+  },
+  {
+    "key": "hr_diagram",
+    "title": "The Hertzsprung–Russell diagram",
+    "short": "Plot stars by colour (temperature) against true brightness and they don't scatter randomly — they fall into clear bands. That chart is the H–R diagram.",
+    "deep": "Around 1910 two astronomers independently plotted stars' luminosity against their temperature and found the points weren't scattered at all. Most stars lie along a single diagonal band — the main sequence — where they spend their stable lives fusing hydrogen, from cool, dim red dwarfs at one end to hot, brilliant blue stars at the other. Branching off are the bloated red giants and the tiny, fierce white dwarfs. The diagram is the single most useful chart in stellar astronomy: for a cluster of stars born together, the point where they peel away from the main sequence reveals the cluster's age. It turns a bag of dots into the whole story of how stars live and die.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Hertzsprung%E2%80%93Russell_diagram",
+      "label": "The Hertzsprung–Russell diagram · Wikipedia"
+    }
+  },
+  {
+    "key": "arcmin_arcsec",
+    "title": "Arc-minutes and arc-seconds",
+    "short": "To measure tiny angles in the sky, astronomers chop each degree into 60 arc-minutes, and each arc-minute into 60 arc-seconds.",
+    "deep": "The sky is measured in angles, and for small gaps a whole degree is far too coarse — so it's divided like a clock: 60 arc-minutes to a degree, 60 arc-seconds to an arc-minute. For scale, the full Moon spans about 30 arc-minutes, the sharpest human eye can just split two points roughly one arc-minute apart, and a single arc-second is about a coin seen from four kilometres away. Telescopes live in this fine-grained world: a star's parallax is measured in fractions of an arc-second, and asking stars to match 'within two arc-seconds' is precisely how we confirm that a catalogue star and a star in an image are truly the same object.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Minute_and_second_of_arc",
+      "label": "Arc-minutes and arc-seconds · Wikipedia"
+    }
+  },
+  {
+    "key": "nebula_types",
+    "title": "Three kinds of nebula",
+    "short": "Clouds of gas and dust come in three flavours: emission nebulae glow on their own, reflection nebulae shine with borrowed light, and dark nebulae block the light behind them.",
+    "deep": "A nebula is a cloud of gas and dust between the stars, and how it looks depends on what nearby starlight does to it. An emission nebula is lit from within: ultraviolet light from hot young stars knocks electrons off hydrogen atoms, and the gas glows — usually red — as they recombine, like the great bubble of Gum 31 in this view. A reflection nebula makes no light of its own; its dust simply scatters a neighbouring star's light, and because blue scatters best it tends to shine blue. A dark nebula is dust so thick it blots out the stars behind it, showing only as a silhouette — the dark fingers threading through these clouds. Learning to tell the three apart tells you at a glance what is happening in a region.",
+    "link": {
+      "url": "https://en.wikipedia.org/wiki/Nebula",
+      "label": "Types of nebula · Wikipedia"
+    }
+  }
+]
