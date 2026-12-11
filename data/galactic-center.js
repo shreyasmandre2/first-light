@@ -12,7 +12,7 @@ window.DATASETS['galactic-center'] = {
   // image served to OpenSeadragon: the bundled display JPEG (portable, works in an
   // artifact sandbox). For the website, point tileSources at the DZI pyramid instead
   // (tiles don't exist yet for this image; the dzi path is forward metadata, harmless).
-  image: { tileSources: { type: 'image', url: 'galactic-center.jpg' }, dzi: '../tiles/galactic-center/galactic-center.dzi' },
+  image: { tileSources: 'https://shreyasmandre2.github.io/first-light-tiles-c/galactic-center/galactic-center.dzi', dzi: 'https://shreyasmandre2.github.io/first-light-tiles-c/galactic-center/galactic-center.dzi' },
   grid: { cols: 6, rows: 4 },
   stopPx: 26,
   orientation: { note: 'north points down and to the right, east points up and to the right - strongly rotated field' },

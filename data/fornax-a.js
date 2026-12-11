@@ -12,7 +12,7 @@ window.DATASETS['fornax-a'] = {
   // image served to OpenSeadragon: the bundled display JPEG (portable, works in an
   // artifact sandbox). For the website, point tileSources at the DZI pyramid instead
   // (tiles don't exist yet for this image; the dzi path is forward metadata, harmless).
-  image: { tileSources: { type: 'image', url: 'fornax-a.jpg' }, dzi: '../tiles/fornax-a/fornax-a.dzi' },
+  image: { tileSources: 'https://shreyasmandre2.github.io/first-light-tiles-a/fornax-a/fornax-a.dzi', dzi: 'https://shreyasmandre2.github.io/first-light-tiles-a/fornax-a/fornax-a.dzi' },
   grid: { cols: 6, rows: 4 },
   stopPx: 26,
   orientation: { note: 'north points up and to the left (~57 deg from vertical), east points to the lower-left' },

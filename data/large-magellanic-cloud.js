@@ -12,7 +12,7 @@ window.DATASETS['large-magellanic-cloud'] = {
   // image served to OpenSeadragon: the bundled display JPEG (portable, works in an
   // artifact sandbox). For the website, point tileSources at the DZI pyramid instead
   // (tiles don't exist yet for this image; the dzi path is forward metadata, harmless).
-  image: { tileSources: { type: 'image', url: 'large-magellanic-cloud.jpg' }, dzi: '../tiles/large-magellanic-cloud/large-magellanic-cloud.dzi' },
+  image: { tileSources: 'https://shreyasmandre2.github.io/first-light-tiles-b/large-magellanic-cloud/large-magellanic-cloud.dzi', dzi: 'https://shreyasmandre2.github.io/first-light-tiles-b/large-magellanic-cloud/large-magellanic-cloud.dzi' },
   grid: { cols: 6, rows: 4 },
   stopPx: 26,
   orientation: { note: 'north points right (tilted slightly up), east points up' },

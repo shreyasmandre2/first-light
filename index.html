@@ -180,6 +180,7 @@
     try { aladin.setProjection('AIT'); } catch(e){}
     try { aladin.gotoRaDec(159, -42); } catch(e){}
     try { aladin.setFoV(220); } catch(e){}
+    window.__al = aladin;  // handle for view capture / diagnostics
 
     // --- Footprint polygons: the real on-sky shape & size of each image -------
     var overlay = A.graphicOverlay({ color:'#7fc4ff', lineWidth:3 });
