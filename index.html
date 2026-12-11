@@ -91,7 +91,7 @@
 
 <!-- Credit -->
 <div id="credit">
-  Sky: DSS/Aladin, CDS Strasbourg · Roman images: NASA, STScI, Caltech/IPAC
+  Sky: Mellinger/Aladin, CDS Strasbourg · Roman images: NASA, STScI, Caltech/IPAC
 </div>
 
 <!-- Fallback (hidden unless Aladin fails to load) -->
@@ -100,7 +100,7 @@
     <h2>FIRST LIGHT</h2>
     <p class="sub">The sky map could not load. Pick one of the six Roman Space Telescope first-light images to explore:</p>
     <div class="grid" id="fallbackGrid"><!-- links injected by JS, with static fallback below --></div>
-    <p class="note">Sky: DSS/Aladin, CDS Strasbourg · Roman images: NASA, STScI, Caltech/IPAC</p>
+    <p class="note">Sky: Mellinger/Aladin, CDS Strasbourg · Roman images: NASA, STScI, Caltech/IPAC</p>
   </div>
 </section>
 
@@ -178,7 +178,7 @@
 
   function initAladin(){
     var aladin = A.aladin('#aladin-lite-div', {
-      survey: 'P/DSS2/color',   // real colour optical all-sky HiPS (loaded cross-origin from CDS)
+      survey: 'P/Mellinger/color',  // seamless Milky Way panorama — clean backdrop for a constellation-reference map (no DSS plate seams)
       projection: 'AIT',        // Hammer-Aitoff: shows a wide swath of the whole sky
       fov: 220,                 // wide enough to hold all six footprints at once
       target: '159 -42',        // southern Milky Way; keeps all six fields on screen
