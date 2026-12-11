@@ -3,523 +3,278 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>First Light — Sky Grid (panel navigation prototype)</title>
-<meta name="claude:search" content="A space-navigation game on real NASA Roman Space Telescope first-light images. The sky is a grid of panels; dive into a panel and it splits into a finer grid, learning landmarks at each level. Discovery mode routes you to a random real target while teaching sky navigation; Explore wanders and reads stories; Mission reproduces a remembered panel-path. Data-driven: one engine, one dataset file per image. A recursive grid star-hopping game.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>First Light — Roman Space Telescope · where on the sky</title>
+<meta name="description" content="An all-sky map of where NASA's Roman Space Telescope took its six first-light images. Tap a glowing footprint to dive into that patch of sky.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/openseadragon.min.js"></script>
+<!-- Aladin Lite v3 (CDS, Strasbourg) — embeddable all-sky HiPS viewer.
+     In v3 the viewer's CSS is bundled into aladin.js (self-injected); no separate stylesheet. -->
 <style>
-  :root{--bg:#05060d;--panel:rgba(10,14,28,.82);--panel2:#0a0e1c;--line:rgba(120,170,255,.22);
-    --txt:#e8edff;--dim:#8aa0cf;--accent:#7fc4ff;--good:#5dffbf;--warm:#ffb347;--bad:#ff6b8a}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
-  #osd{position:fixed;top:0;left:0;width:100vw;height:100vh;background:#05060d}
-  #grid{position:absolute;inset:0;z-index:5;pointer-events:none}
-  .cellLabel{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:none;
-    font-family:Orbitron;font-size:11px;font-weight:700;letter-spacing:.04em;color:#eaf3ff;
-    text-shadow:0 1px 6px #000,0 0 10px #0009;text-align:center;max-width:150px;line-height:1.15}
-  .cellLabel .tag{display:inline-block;background:rgba(10,16,34,.72);border:1px solid var(--line);
-    border-radius:8px;padding:3px 8px;backdrop-filter:blur(4px)}
-  .cellLabel .dot{display:block;width:7px;height:7px;border-radius:50%;background:var(--accent);
-    margin:0 auto 5px;box-shadow:0 0 8px var(--accent)}
-  .coordTag{position:absolute;z-index:6;transform:translate(-50%,-50%);pointer-events:none;
-    font-family:Orbitron;font-size:10px;color:rgba(160,195,255,.45);letter-spacing:.1em}
-  /* top HUD */
-  #hud{position:absolute;top:0;left:0;right:0;z-index:10;padding:12px 14px;display:flex;gap:10px;
-    justify-content:space-between;align-items:flex-start;background:linear-gradient(#05060dcc,#05060d00);pointer-events:none}
-  .pill{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:8px 12px;backdrop-filter:blur(8px)}
-  #crumb{font-family:Orbitron;font-size:12px;letter-spacing:.08em;color:var(--accent);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-  #crumb .sep{color:var(--dim)}
-  #modeTag{font-family:Orbitron;font-size:11px;letter-spacing:.1em;color:var(--good);text-align:right}
-  #missionLine{font-size:13px;color:var(--dim);margin-top:3px;text-align:right}
-  /* discovery: target banner */
-  #target{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:10;width:min(470px,94vw);
-    text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;
-    padding:10px 16px;backdrop-filter:blur(8px)}
-  #target[hidden]{display:none}
-  #target .tTop{display:flex;justify-content:center;align-items:baseline;gap:8px;flex-wrap:wrap}
-  #target .tKick{font-family:Orbitron;font-size:10px;letter-spacing:.22em;color:var(--warm)}
-  #target .tName{font-family:Orbitron;font-size:15px;color:var(--txt);letter-spacing:.03em}
-  #tGuide{font-size:13.5px;color:#dbe4ff;margin-top:7px;line-height:1.45}
-  #tProg{font-family:Orbitron;font-size:10px;letter-spacing:.12em;color:var(--dim);margin-top:5px}
-  /* discovery: tidbit feed */
-  #feed{position:absolute;top:150px;right:12px;z-index:9;width:300px;max-height:calc(100vh - 240px);
-    display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;
-    backdrop-filter:blur(9px);overflow:hidden;box-shadow:0 18px 50px #0007}
-  #feed[hidden]{display:none}
-  #feedHead{font-family:Orbitron;font-size:10px;letter-spacing:.16em;color:var(--dim);padding:10px 13px;
-    border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;text-transform:uppercase}
-  #feedHead .fx{cursor:pointer;color:var(--accent);font-size:14px;letter-spacing:0}
-  #feedList{overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
-  #feedList.collapsed{display:none}
-  .tidbit{background:#0b1326;border:1px solid var(--line);border-radius:11px;padding:11px 13px;animation:fin .3s ease}
-  @keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .tidbit.lesson{border-color:rgba(255,179,71,.35)}
-  .tiKind{font-family:Orbitron;font-size:9px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-bottom:5px}
-  .tidbit.lesson .tiKind{color:var(--warm)}
-  .tiName{font-family:Orbitron;font-size:12px;color:var(--accent);letter-spacing:.02em}
-  .tidbit.lesson .tiName{color:#ffd9a0}
-  .tiText{font-size:12.5px;color:#cdd8f5;line-height:1.5;margin-top:5px}
-  /* bottom dock */
-  #dock{position:absolute;left:0;right:0;bottom:0;z-index:10;padding:14px;display:flex;justify-content:space-between;gap:10px;
-    background:linear-gradient(#05060d00,#05060dcc);pointer-events:none}
-  .grp{display:flex;gap:10px;pointer-events:auto}
-  button{font-family:Inter;cursor:pointer;color:var(--txt);border:1px solid var(--line);background:var(--panel);
-    border-radius:12px;backdrop-filter:blur(8px)}
-  button:active{transform:translateY(1px)}
-  .btn{height:48px;padding:0 16px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
-  .btn.on{border-color:var(--warm);color:var(--warm)}
-  .btn.prim{font-family:Orbitron;font-weight:800;letter-spacing:.06em;color:#061018;border:none;
-    background:linear-gradient(180deg,#9fd4ff,#4aa6ff)}
-  .btn:disabled{opacity:.4;cursor:default}
-  /* story panel (explore/mission) */
-  #story{position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:11;width:min(560px,92vw);
-    opacity:0;transition:opacity .35s;pointer-events:none}
-  #story.show{opacity:1}
-  #story.show .box{pointer-events:auto}
-  #story .box{max-height:48vh;overflow:auto}
-  .deep{color:#c6d4f6;font-size:13px;line-height:1.56}
-  #story .deep{margin-top:9px;border-top:1px solid var(--line);padding-top:9px}
-  .tidbit .deep{margin-top:7px;font-size:12px;border-top:1px solid var(--line);padding-top:7px}
-  .deepBtn{margin-top:9px;font-family:Orbitron;font-size:10.5px;letter-spacing:.06em;color:var(--accent);
-    background:rgba(127,196,255,.08);border:1px solid var(--line);border-radius:999px;padding:6px 13px;cursor:pointer}
-  .deepBtn:hover{background:rgba(127,196,255,.16)}
-  .srclink{display:inline-block;margin-top:11px;font-family:Orbitron;font-size:10px;letter-spacing:.04em;
-    color:var(--good);text-decoration:none;border-bottom:1px dotted var(--good);padding-bottom:1px}
-  .srclink:hover{color:#bfffe6;border-bottom-color:#bfffe6}
-  #story .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;backdrop-filter:blur(10px)}
-  #story .nm{font-family:Orbitron;font-size:13px;color:var(--accent);letter-spacing:.04em;margin-bottom:4px}
-  .dg{font-family:Orbitron;font-size:10px;letter-spacing:.06em;color:var(--dim);margin:-2px 0 7px;opacity:.9}
-  .dg:empty{display:none}
-  #story .rl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
-  #story .tx{font-size:14px;color:#dbe4ff;line-height:1.5}
-  .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:20;background:var(--panel);
-    border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;font-size:14px;
-    backdrop-filter:blur(8px);opacity:0;transition:opacity .25s;max-width:90vw;text-align:center}
-  .toast.show{opacity:1}.toast.good{border-color:var(--good);color:var(--good)}.toast.bad{border-color:var(--bad);color:var(--bad)}
-  /* screens */
-  .screen{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;
-    background:radial-gradient(130% 100% at 50% 0%,#0b1430ee,#05060df2)}
-  .screen.hidden{display:none}
-  .card{width:min(620px,94vw);max-height:92vh;overflow:auto;background:var(--panel2);border:1px solid var(--line);
-    border-radius:22px;padding:30px;box-shadow:0 30px 80px #000a}
-  .kick{font-family:Orbitron;font-size:11px;letter-spacing:.3em;color:var(--accent);text-transform:uppercase}
-  h1{font-family:Orbitron;font-weight:900;font-size:clamp(26px,5.5vw,42px);margin:.3em 0 .25em;line-height:1.03}
-  .card p{color:#cdd8f5;line-height:1.55;font-size:15px}
-  .lede{font-size:17px;color:#dbe4ff}
-  .cta{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap}
-  .cta button{font-family:Orbitron;font-weight:700;letter-spacing:.06em;font-size:14px;padding:14px 22px;border-radius:14px}
-  .cta .primary{background:linear-gradient(180deg,#9fd4ff,#4aa6ff);color:#061018;border:none}
-  .cta .ghost{background:var(--panel);}
-  .credit{margin-top:18px;font-size:11px;color:#5f74a0}
-  .substart{margin-top:12px;font-size:12.5px;color:#9fb2dd;line-height:1.5}
-  .stars{font-size:30px;letter-spacing:4px;margin-top:6px}
-  .fact{background:#0b1326;border:1px solid var(--line);border-radius:12px;padding:12px 15px;margin-top:14px;font-size:14px;color:#bcd0ff}
-  #flash{position:absolute;inset:0;z-index:25;background:#eaf4ff;opacity:0;pointer-events:none}
-  @media(max-width:720px){
-    #feed{right:8px;left:8px;width:auto;top:auto;bottom:78px;max-height:36vh}
-    #target{top:56px}
-    .btn span{display:none} #story{bottom:72px}
+  :root{
+    --bg:#05060d;--panel:rgba(10,14,28,.86);--panel2:#0a0e1c;--line:rgba(120,170,255,.24);
+    --txt:#e8edff;--dim:#8aa0cf;--accent:#7fc4ff;--good:#5dffbf;--warm:#ffb347;
   }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
+
+  /* The all-sky viewer fills the screen */
+  #aladin-lite-div{position:fixed;inset:0;width:100vw;height:100vh;background:#05060d;z-index:0}
+  /* Aladin injects its own cursor; show a grab cursor over empty sky */
+  #aladin-lite-div canvas{cursor:grab}
+
+  /* ---------- Hero (top) ---------- */
+  #hero{position:fixed;top:0;left:0;right:0;z-index:10;padding:18px 20px 40px;
+    pointer-events:none;background:linear-gradient(180deg,#05060de8 0%,#05060db0 45%,#05060d00 100%)}
+  #hero h1{margin:0;font-family:Orbitron;font-weight:900;letter-spacing:.16em;
+    font-size:clamp(26px,5.4vw,50px);color:#eef4ff;
+    text-shadow:0 2px 18px #000,0 0 34px rgba(127,196,255,.35)}
+  #hero .tag{margin:8px 0 0;max-width:640px;font-size:clamp(13px,2.3vw,16.5px);
+    color:#c7d4f2;line-height:1.45;text-shadow:0 1px 10px #000}
+  #hero .hint{margin-top:12px;display:inline-flex;align-items:center;gap:8px;
+    font-family:Orbitron;font-size:11px;letter-spacing:.11em;color:var(--accent);
+    background:rgba(10,16,34,.66);border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;backdrop-filter:blur(6px);text-transform:uppercase}
+  #hero .hint .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 10px var(--accent),0 0 18px var(--accent)}
+
+  /* ---------- Credit (bottom) ---------- */
+  #credit{position:fixed;bottom:0;left:0;right:0;z-index:10;padding:22px 16px 11px;
+    font-size:11px;color:var(--dim);text-align:center;line-height:1.5;
+    background:linear-gradient(0deg,#05060de0 0%,#05060d00 100%);pointer-events:none}
+  #credit a{color:#a9c4f0;pointer-events:auto;text-decoration:none;border-bottom:1px dotted rgba(169,196,240,.5)}
+  #credit a:hover{color:#d8e6ff}
+
+  /* ---------- Fallback list (shown only if Aladin fails) ---------- */
+  #fallback{position:fixed;inset:0;z-index:30;display:none;overflow:auto;
+    background:radial-gradient(1200px 700px at 50% -10%,#121a33 0%,#05060d 60%);padding:28px 18px 40px}
+  #fallback.show{display:block}
+  #fallback .fwrap{max-width:720px;margin:0 auto}
+  #fallback h2{font-family:Orbitron;font-weight:900;letter-spacing:.12em;font-size:26px;margin:4px 0 2px;color:#eef4ff}
+  #fallback .sub{color:var(--dim);font-size:14px;margin:0 0 20px;line-height:1.5}
+  #fallback .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+  #fallback a.card{display:block;text-decoration:none;color:var(--txt);
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 15px;
+    transition:border-color .15s,transform .12s,background .15s}
+  #fallback a.card:hover{border-color:var(--accent);transform:translateY(-2px);background:#0d1430}
+  #fallback a.card .nm{font-family:Orbitron;font-size:14px;letter-spacing:.03em;color:#eaf3ff}
+  #fallback a.card .ti{font-family:Orbitron;font-size:10px;letter-spacing:.12em;color:var(--warm);margin-top:5px;text-transform:uppercase}
+  #fallback a.card .co{font-size:11px;color:var(--dim);margin-top:7px;font-variant-numeric:tabular-nums}
+  #fallback .note{margin-top:18px;font-size:12px;color:var(--dim)}
 </style>
 </head>
 <body>
-<div id="osd"></div>
-<svg id="grid"></svg>
-<div id="labels"></div>
 
-<div id="hud">
-  <div class="pill"><div id="crumb"></div></div>
-  <div class="pill" style="text-align:right"><div id="modeTag">Explore</div><div id="missionLine"></div></div>
+<!-- All-sky viewer -->
+<div id="aladin-lite-div"></div>
+
+<!-- Hero -->
+<header id="hero">
+  <h1>FIRST LIGHT</h1>
+  <p class="tag">Six windows onto the sky from NASA's Roman Space Telescope — tap one to dive in.</p>
+  <span class="hint"><span class="dot"></span>Each glowing box is a real patch of the real sky · tap a footprint</span>
+</header>
+
+<!-- Credit -->
+<div id="credit">
+  Sky: DSS/Aladin, CDS Strasbourg · Roman images: NASA, STScI, Caltech/IPAC
 </div>
 
-<!-- discovery target banner -->
-<div id="target" hidden>
-  <div class="tTop"><span class="tKick">FIND</span><span class="tName" id="tName"></span><span class="dg" id="tDesig" style="margin:0"></span></div>
-  <div id="tGuide"></div>
-  <div id="tProg"></div>
-</div>
-
-<!-- discovery tidbit feed -->
-<aside id="feed" hidden>
-  <div id="feedHead"><span>Field notes</span><span class="fx" id="feedToggle" title="collapse">–</span></div>
-  <div id="feedList"></div>
-</aside>
-
-<div id="story"><div class="box"><div class="rl" id="storyRole"></div><div class="nm" id="storyName"></div><div class="dg" id="storyDesig"></div><div class="tx" id="storyText"></div><button class="deepBtn" id="deepBtn">Go deeper ▾</button><div class="deep" id="storyDeep" hidden></div></div></div>
-
-<div id="dock">
-  <div class="grp">
-    <button class="btn" id="backBtn">↥ <span>Back</span></button>
-    <button class="btn" id="homeBtn">⤒ <span>Whole sky</span></button>
+<!-- Fallback (hidden unless Aladin fails to load) -->
+<section id="fallback">
+  <div class="fwrap">
+    <h2>FIRST LIGHT</h2>
+    <p class="sub">The sky map could not load. Pick one of the six Roman Space Telescope first-light images to explore:</p>
+    <div class="grid" id="fallbackGrid"><!-- links injected by JS, with static fallback below --></div>
+    <p class="note">Sky: DSS/Aladin, CDS Strasbourg · Roman images: NASA, STScI, Caltech/IPAC</p>
   </div>
-  <div class="grp">
-    <button class="btn" id="tourBtn" style="display:none">▶ <span>Auto-tour</span></button>
-    <button class="btn" id="hintBtn">✦ <span>Hint</span></button>
-    <button class="btn" id="menuBtn">☰ <span>Menu</span></button>
-  </div>
-</div>
+</section>
 
-<div class="toast" id="toast"></div>
-<div id="flash"></div>
-
-<!-- start screen -->
-<div class="screen" id="screenStart">
-  <div class="card">
-    <div class="kick" id="startKick">Roman Space Telescope</div>
-    <h1 id="startTitle">THE SKY GRID</h1>
-    <p class="lede" id="startLede"></p>
-    <div class="fact" id="startHeadsUp" style="margin-top:16px"></div>
-    <div class="cta">
-      <button class="primary" id="discoverBtn">Discover the Sky ▸</button>
-      <button class="ghost" id="exploreBtn">Free Explore ▸</button>
-      <button class="ghost" id="missionBtn">Fly a Mission ▸</button>
-    </div>
-    <div class="substart" id="startSub"><b>Discover</b> — we hide a real landmark somewhere in this image; you learn to find it, and pick up how sky-navigation works along the way. <b>Mission</b> is a memory run to a fixed target; <b>Explore</b> wanders freely.</div>
-    <div class="credit" id="credit"></div>
-  </div>
-</div>
-
-<!-- arrival screen -->
-<div class="screen hidden" id="screenArrive">
-  <div class="card">
-    <div class="kick" id="arrKick">Destination reached</div>
-    <h1 id="arrName">Target</h1>
-    <div class="dg" id="arrDesig" style="margin-top:6px"></div>
-    <div class="stars" id="arrStars">★★★</div>
-    <div id="arrRank" style="font-family:Orbitron;color:var(--good);font-size:13px;letter-spacing:.08em;margin-top:4px"></div>
-    <p class="lede" id="arrStory" style="margin-top:14px"></p>
-    <div class="fact" id="arrFact"></div>
-    <button class="deepBtn" id="arrDeepBtn" style="margin-top:14px">Go deeper into the science ▾</button>
-    <div class="fact deep" id="arrDeep" hidden style="margin-top:10px;border-top:1px solid var(--line)"></div>
-    <div class="cta">
-      <button class="primary" id="nextBtn" style="display:none">Next target ▸</button>
-      <button class="primary" id="againBtn">Fly it again ▸</button>
-      <button class="ghost" id="exploreFromArr">Free explore ▸</button>
-    </div>
-  </div>
-</div>
+<!-- Aladin Lite v3 -->
+<script src="https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js" charset="utf-8"
+        onerror="window.__aladinScriptFailed=true;"></script>
 
 <script>
-/* =======================================================================
-   ENGINE — generic. All per-image content comes from a DATASET (data/<id>.js)
-   and the shared navigation lessons from content/lessons.json.
-   ======================================================================= */
-let DATA, GRID, STOP_PX, LM, IMG, MTARGET;   // bound from the active dataset
-let LESSONS = {};                             // key -> {key,title,short,deep,link}
+(function(){
+  "use strict";
 
-let viewer, imgSize=null, aspect=1;
-let path=[];                 // stack of {c,r}
-let rect={x0:0,y0:0,x1:1,y1:1};
-let mode='explore';          // 'explore' | 'mission' | 'discovery'
-let targetPath=[];           // computed cell path to the active target
-let wrongDives=0, hintsUsed=0;
-let hintCell=null, demoRunning=false;
-let DISC={ active:false, target:null, phase:'navigate', wrongTurns:0, hintsShown:0,
-  autoTour:false, touring:false, pendingRejoin:null, seenStories:new Set(), seenLessons:new Set(), bag:[] };
+  // ---- The six Roman Space Telescope first-light fields ----------------------
+  // center = true image center (RA,Dec deg, ICRS), from validated WCS (AVM + Gaia DR3).
+  // corners = four image corners (RA,Dec deg) -> accurate on-sky footprint polygon.
+  // fovW/fovH = angular size (deg) = native pixels x plate scale.
+  var FIELDS = [
+    { slug:'carina',                 name:'Carina Nebula',          title:'The Sky Grid',
+      ra:159.55512, dec:-58.57642, fovW:1.3958, fovH:0.8680,
+      corners:[[160.63157,-59.18109],[160.12285,-57.81103],[158.51531,-57.96296],[158.96215,-59.33908]] },
+    { slug:'orion-nebula',           name:'Orion Nebula',           title:'The Stellar Nursery',
+      ra:83.85477, dec:-5.41653, fovW:1.6903, fovH:1.7675,
+      corners:[[85.03177,-5.07062],[83.56167,-4.22949],[82.67574,-5.76036],[84.14905,-6.60357]] },
+    { slug:'galactic-center',        name:'Galactic Center',        title:'The Galactic Heart',
+      ra:266.99910, dec:-28.94777, fovW:2.9792, fovH:3.2945,
+      corners:[[267.77113,-31.06339],[269.47364,-28.47906],[266.25808,-26.82810],[264.50936,-29.36983]] },
+    { slug:'large-magellanic-cloud', name:'Large Magellanic Cloud', title:'The Neighbour Galaxy',
+      ra:80.33786, dec:-69.50665, fovW:1.5952, fovH:0.9524,
+      corners:[[82.05436,-70.22339],[81.33402,-68.64858],[78.73365,-68.77411],[79.25886,-70.35856]] },
+    { slug:'fornax-a',               name:'Fornax A',               title:'The Ghostly Galaxy',
+      ra:50.68170, dec:-37.24720, fovW:0.9239, fovH:0.6104,
+      corners:[[50.67596,-36.69357],[50.04237,-37.46692],[50.68753,-37.80082],[51.31728,-37.02407]] },
+    { slug:'abell-3128',             name:'Abell 3128',             title:'Cosmic Confetti',
+      ra:52.64964, dec:-52.59155, fovW:0.9365, fovH:0.6344,
+      corners:[[52.34123,-52.05833],[51.94502,-52.96328],[52.96564,-53.12395],[53.34235,-52.21572]] }
+  ];
+  var urlFor = function(slug){ return 'panels.html?set=' + encodeURIComponent(slug); };
 
-const $=s=>document.querySelector(s);
-const gridEl=$('#grid'), labelsEl=$('#labels'), storyEl=$('#story');
-function isGuided(){ return mode==='mission'||mode==='discovery'; }
+  // ---- Build the fallback link cards (also the no-JS-needed safety net) -------
+  (function buildFallback(){
+    var grid = document.getElementById('fallbackGrid');
+    if(!grid) return;
+    FIELDS.forEach(function(f){
+      var a = document.createElement('a');
+      a.className = 'card';
+      a.href = urlFor(f.slug);
+      a.innerHTML =
+        '<div class="nm">' + f.name + '</div>' +
+        '<div class="ti">' + f.title + '</div>' +
+        '<div class="co">RA ' + f.ra.toFixed(2) + '°, Dec ' + f.dec.toFixed(2) + '° · ' +
+          f.fovW.toFixed(2) + '° × ' + f.fovH.toFixed(2) + '°</div>';
+      grid.appendChild(a);
+    });
+  })();
 
-/* ---------- dataset binding ---------- */
-// Generic lesson cues inherited by any dataset that doesn't define its own (role/event/depth based,
-// so a new image needs no bespoke cue table). maybeLesson fires one per call, each key once/session.
-const DEFAULT_LESSON_CUES=[
-  {key:'field_orientation', at:'start'},
-  {key:'star_hopping',      onEvent:'wrongTurn'},
-  {key:'angular_scale',     atDepth:1},
-  {key:'nebula_types',      onLandmarkRole:/nebula|h ?ii|region|pdr/i},
-  {key:'colour_temperature',onLandmarkRole:/giant|dwarf|red|blue|o-type|b-type|orange/i},
-  {key:'magnitude_scale',   onLandmarkRole:/bright|beacon/i},
-  {key:'parallax',          onLandmarkRole:/cluster|galaxy/i}
-];
-function useDataset(ds){ DATA=ds; GRID=ds.grid; STOP_PX=ds.stopPx; LM=ds.landmarks; IMG=ds.image;
-  if(!ds.lessonCues) ds.lessonCues=DEFAULT_LESSON_CUES;
-  MTARGET=ds.landmarks.find(n=>n.isTarget)||ds.landmarks[0]; applyIntro(); }
-function activeTarget(){ return mode==='discovery'?DISC.target:MTARGET; }
-function applyIntro(){ if(!DATA) return;
-  $('#startKick').innerHTML=DATA.intro.kicker; $('#startTitle').textContent=DATA.intro.title;
-  $('#startLede').textContent=DATA.intro.lede; $('#startHeadsUp').innerHTML=DATA.intro.headsUp;
-  $('#credit').innerHTML=DATA.credit.html; }
-
-/* ---------- loader (multi-image: ?set=<id>, ?tiles=dzi) ---------- */
-function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script');
-  s.src=src; s.onload=res; s.onerror=()=>rej(new Error('load '+src)); document.head.appendChild(s); }); }
-const CB='?v='+Date.now();   // dev cache-bust for the tiny data/lesson files; pin to a build id for production
-async function loadLessons(){ try{ const r=await fetch('content/lessons.json'+CB); const arr=await r.json();
-  arr.forEach(l=>LESSONS[l.key]=l); }catch(e){ LESSONS={}; } }
-async function main(){
-  const q=new URLSearchParams(location.search);
-  const set=q.get('set')||'carina';
-  try{ if(!(window.DATASETS&&window.DATASETS[set])) await loadScript('data/'+set+'.js'+CB); }catch(e){}
-  await loadLessons();
-  const ds=(window.DATASETS&&(window.DATASETS[set]||window.DATASETS.carina));
-  if(!ds){ document.body.innerHTML='<div style="padding:40px;font-family:Inter">Could not load dataset "'+set+'".</div>'; return; }
-  useDataset(ds);
-  if(q.get('tiles')==='dzi' && ds.image.dzi){ ds.image.tileSources=ds.image.dzi; }
-  boot();
-}
-
-function boot(){
-  viewer=OpenSeadragon({element:$('#osd'),prefixUrl:'',tileSources:IMG.tileSources,crossOriginPolicy:'Anonymous',
-    showNavigationControl:false,showNavigator:false,animationTime:0.9,springStiffness:7,
-    maxZoomPixelRatio:5,visibilityRatio:1,constrainDuringPan:true,
-    gestureSettingsMouse:{clickToZoom:false,dblClickToZoom:false,scrollToZoom:false,dragToPan:false},
-    gestureSettingsTouch:{clickToZoom:false,dblClickToZoom:false,pinchToZoom:false,dragToPan:false,flickEnabled:false}});
-  viewer.addHandler('open',()=>{ const it=viewer.world.getItemAt(0); imgSize=it.getContentSize(); aspect=imgSize.y/imgSize.x;
-    fitRect(true); draw(); });
-  viewer.addHandler('animation',draw);
-  viewer.addHandler('animation-finish',draw);
-  viewer.addHandler('update-viewport',draw);
-  viewer.addHandler('canvas-click',onClick);
-  window.addEventListener('resize',draw);
-  sizeSvg();
-}
-function sizeSvg(){ const r=$('#osd').getBoundingClientRect(); gridEl.setAttribute('width',r.width);
-  gridEl.setAttribute('height',r.height); gridEl.setAttribute('viewBox','0 0 '+r.width+' '+r.height); }
-
-/* ---------- geometry ---------- */
-function cellRect(R,c,r){ const w=(R.x1-R.x0)/GRID.cols, h=(R.y1-R.y0)/GRID.rows;
-  return {x0:R.x0+c*w, y0:R.y0+r*h, x1:R.x0+(c+1)*w, y1:R.y0+(r+1)*h}; }
-function cellOf(fx,fy,R){ const c=Math.min(GRID.cols-1,Math.max(0,Math.floor((fx-R.x0)/((R.x1-R.x0)/GRID.cols))));
-  const r=Math.min(GRID.rows-1,Math.max(0,Math.floor((fy-R.y0)/((R.y1-R.y0)/GRID.rows)))); return {c,r}; }
-function inRect(fx,fy,R){ return fx>=R.x0&&fx<R.x1&&fy>=R.y0&&fy<R.y1; }
-function rectFromPath(){ let R={x0:0,y0:0,x1:1,y1:1}; path.forEach(p=>R=cellRect(R,p.c,p.r)); return R; }
-function cellPxWidth(R){ return (R.x1-R.x0)*imgSize.x; }
-function sp(fx,fy){ const vp=viewer.viewport.imageToViewportCoordinates(fx*imgSize.x,fy*imgSize.y);
-  return viewer.viewport.pixelFromPoint(vp,true); }
-function fitRect(immediate){ const R=rect; const vr=viewer.viewport.imageToViewportRectangle(
-    R.x0*imgSize.x,R.y0*imgSize.y,(R.x1-R.x0)*imgSize.x,(R.y1-R.y0)*imgSize.y);
-  viewer.viewport.fitBounds(vr,!!immediate); }
-
-/* ---------- drawing ---------- */
-function draw(){ if(!imgSize) return; sizeSvg();
-  const cols=GRID.cols, rows=GRID.rows, cw=(rect.x1-rect.x0)/cols, ch=(rect.y1-rect.y0)/rows;
-  let s='';
-  for(let i=0;i<=cols;i++){ const x=rect.x0+i*cw; const a=sp(x,rect.y0),b=sp(x,rect.y1);
-    s+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="rgba(127,196,255,.28)" stroke-width="1"/>'; }
-  for(let j=0;j<=rows;j++){ const y=rect.y0+j*ch; const a=sp(rect.x0,y),b=sp(rect.x1,y);
-    s+='<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="rgba(127,196,255,.28)" stroke-width="1"/>'; }
-  if(isGuided() && hintCell){ const cc=hintCell; const R=cellRect(rect,cc.c,cc.r);
-    const p0=sp(R.x0,R.y0),p1=sp(R.x1,R.y1);
-    s+='<rect x="'+p0.x+'" y="'+p0.y+'" width="'+(p1.x-p0.x)+'" height="'+(p1.y-p0.y)+'" fill="rgba(255,179,71,.12)" stroke="#ffb347" stroke-width="2"><animate attributeName="opacity" values="1;.35;1" dur="1.4s" repeatCount="indefinite"/></rect>'; }
-  gridEl.innerHTML=s;
-  let html='';
-  LM.forEach(n=>{ if(!inRect(n.fx,n.fy,rect)) return; const ctr=sp(n.fx,n.fy);
-    html+='<div class="cellLabel" style="left:'+ctr.x+'px;top:'+ctr.y+'px"><span class="dot"></span><span class="tag">'+n.name+'</span></div>'; });
-  if(path.length<2){ for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){ const R=cellRect(rect,i,j);
-    const ctr=sp(R.x0+ (R.x1-R.x0)*0.5, R.y0+(R.y1-R.y0)*0.14);
-    html+='<div class="coordTag" style="left:'+ctr.x+'px;top:'+ctr.y+'px">'+String.fromCharCode(65+i)+(j+1)+'</div>'; } }
-  labelsEl.innerHTML=html;
-  updateCrumb();
-}
-function updateCrumb(){ let c='<span>SKY</span>'; path.forEach(p=>{ c+='<span class="sep">›</span><span>'+String.fromCharCode(65+p.c)+(p.r+1)+'</span>'; });
-  $('#crumb').innerHTML=c; $('#backBtn').disabled=path.length===0; $('#homeBtn').disabled=path.length===0; }
-
-/* ---------- interaction ---------- */
-function onClick(e){ if(!imgSize||e.quick===false||demoRunning||DISC.touring) return;
-  const vp=viewer.viewport.pointFromPixel(e.position); const img=viewer.viewport.viewportToImageCoordinates(vp);
-  const fx=img.x/imgSize.x, fy=img.y/imgSize.y; if(!inRect(fx,fy,rect)) return;
-  const {c,r}=cellOf(fx,fy,rect); dive(c,r); }
-
-function dive(c,r){ const R=cellRect(rect,c,r);
-  if(cellPxWidth(R)<STOP_PX && mode==='explore'){ toast("That's as deep as this picture goes",''); return; }
-  path.push({c,r}); rect=R; hintCell=null; flash(); fitRect(false);
-  const here=LM.find(n=>inRect(n.fx,n.fy,rect));
-  setTimeout(()=>{ draw();
-    if(mode==='mission') checkMission(here);
-    else if(mode==='discovery') checkDiscovery(here);
-    else if(here) showStory(here); else hideStory();
-  }, 260);
-}
-function back(){ if(!path.length)return; path.pop(); rect=rectFromPath(); hintCell=null; hideStory(); fitRect(false);
-  if(mode==='discovery'){ if(DISC.pendingRejoin && isOnPath()){ hintCell=DISC.pendingRejoin; DISC.pendingRejoin=null; setTimeout(()=>{hintCell=null;draw();},2600); } updateTargetBanner(); }
-  setTimeout(draw,220); }
-function home(){ path=[]; rect={x0:0,y0:0,x1:1,y1:1}; hintCell=null; hideStory(); fitRect(false);
-  if(mode==='discovery') updateTargetBanner(); setTimeout(draw,220); }
-
-/* ---------- route maths (shared by mission + discovery) ---------- */
-function computeTargetPath(t,depth){ let R={x0:0,y0:0,x1:1,y1:1}, p=[];
-  for(let k=0;k<depth;k++){ const {c,r}=cellOf(t.fx,t.fy,R); p.push({c,r}); R=cellRect(R,c,r); } return p; }
-function targetDepth(t){ let R={x0:0,y0:0,x1:1,y1:1},d=0;
-  while(cellPxWidth(R)>imgSize.x*0.055 && d<5){ const {c,r}=cellOf(t.fx,t.fy,R); R=cellRect(R,c,r); d++; } return Math.max(1,d); }
-function isOnPath(){ return path.every((p,i)=> targetPath[i] && p.c===targetPath[i].c && p.r===targetPath[i].r); }
-function firstDivergenceIndex(){ for(let i=0;i<path.length;i++){ const t=targetPath[i];
-  if(!t||path[i].c!==t.c||path[i].r!==t.r) return i; } return path.length; }
-
-/* ---------- mission mode ---------- */
-function startMission(){ mode='mission'; DISC.active=false; hideDiscoveryUI(); wrongDives=0; hintsUsed=0;
-  $('#modeTag').textContent='Mission'; $('#missionLine').textContent='Find: '+MTARGET.name;
-  targetPath=computeTargetPath(MTARGET,targetDepth(MTARGET)); home(); runDemo(); }
-function checkMission(here){
-  if(!isOnPath()){ wrongDives++; toast("Not this square — tap Back","bad");
-    if(here) showStory(here); else hideStory(); return; }
-  if(here) showStory(here);
-  if(path.length>=targetPath.length){ setTimeout(arrive,700); }
-  else { toast("On course ✦","good"); }
-}
-async function runDemo(){ demoRunning=true; setChrome(false); hideStory();
-  toast("Watch the route…",''); await wait(900);
-  for(let k=0;k<targetPath.length;k++){ hintCell=targetPath[k]; draw(); await wait(1100);
-    const c=targetPath[k]; path.push(c); rect=rectFromPath(); fitRect(false); hintCell=null; await wait(1000); draw();
-    const here=LM.find(n=>inRect(n.fx,n.fy,rect)); if(here){ showStory(here); await wait(1500);} }
-  showStory(MTARGET); await wait(1800);
-  home(); hideStory(); setChrome(true); demoRunning=false;
-  toast("Your turn — fly to "+MTARGET.name,''); }
-function arrive(){ const stars=wrongDives<=0?3:wrongDives<=2?2:1;
-  const RANKS=["Trainee","Star Scout","Nebula Navigator","Warp Pilot","Carina Captain"];
-  const rank=RANKS[Math.min(RANKS.length-1,1+stars)];
-  $('#arrKick').textContent='Destination reached'; $('#arrName').textContent=MTARGET.name;
-  $('#arrDesig').textContent=MTARGET.desig||'';
-  $('#arrStars').style.display=''; $('#arrStars').textContent='★★★★★'.slice(0,stars)+'☆☆☆☆☆'.slice(0,3-stars);
-  $('#arrRank').textContent='Rank reached: '+rank+(hintsUsed?'  ·  hints: '+hintsUsed:'');
-  $('#arrStory').textContent=MTARGET.story; $('#arrFact').innerHTML='<b>'+MTARGET.name+'</b> &nbsp;·&nbsp; '+MTARGET.role;
-  const ad=$('#arrDeep'); if(MTARGET.deep){ renderDeep(ad,MTARGET); ad.hidden=true; $('#arrDeepBtn').style.display=''; $('#arrDeepBtn').textContent='Go deeper into the science ▾'; } else { $('#arrDeepBtn').style.display='none'; ad.hidden=true; }
-  $('#nextBtn').style.display='none'; $('#againBtn').style.display='';
-  showScreen('screenArrive'); }
-
-/* ---------- discovery mode ---------- */
-function pickRandomTarget(){
-  const pool=LM.filter(n=>n.discoverable!==false);
-  if(DISC.bag.length===0){ DISC.bag=pool.slice();
-    for(let i=DISC.bag.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [DISC.bag[i],DISC.bag[j]]=[DISC.bag[j],DISC.bag[i]]; }
-    if(DISC.target && DISC.bag[0]===DISC.target && DISC.bag.length>1) DISC.bag.push(DISC.bag.shift()); }
-  return DISC.bag.shift();
-}
-function startDiscovery(){ mode='discovery'; DISC.active=true; DISC.phase='navigate';
-  DISC.wrongTurns=0; DISC.hintsShown=0; DISC.pendingRejoin=null; DISC.seenStories.clear(); DISC.seenLessons.clear();
-  $('#modeTag').textContent='Discovery'; $('#missionLine').textContent=''; $('#feedList').innerHTML='';
-  showDiscoveryUI(); rollTarget(); maybeLesson({event:'start'}); }
-function rollTarget(){ DISC.target=pickRandomTarget(); targetPath=computeTargetPath(DISC.target,targetDepth(DISC.target));
-  hintCell=null; DISC.phase='navigate'; home(); updateTargetBanner(); if(DISC.autoTour) runDiscoveryTour(); }
-function nextDiscoveryTarget(){ hideScreens(); rollTarget(); }
-function checkDiscovery(here){
-  if(here) surfaceStory(here);
-  if(!isOnPath()){
-    DISC.wrongTurns++; maybeLesson({event:'wrongTurn'});
-    if(here){ DISC.pendingRejoin=targetPath[firstDivergenceIndex()]||null; toast("A fine detour — tap Back when you're ready and I'll point the way.",''); }
-    else { toast("Not that square — here's the way.",'');
-      setTimeout(()=>{ back(); DISC.hintsShown++; hintCell=targetPath[path.length]||null; draw(); updateTargetBanner();
-        setTimeout(()=>{hintCell=null;draw();},2600); },900); }
-    return;
+  function showFallback(){
+    var fb = document.getElementById('fallback');
+    if(fb) fb.classList.add('show');
   }
-  if(path.length>=targetPath.length){ DISC.phase='arrived'; setTimeout(discoveryArrive,700); return; }
-  maybeLesson({depth:path.length, landmark:here});
-  updateTargetBanner();
-}
-function cellDirWords(nc){ const cx=(GRID.cols-1)/2, cy=(GRID.rows-1)/2;
-  const vv = nc.r<cy-0.25 ? 'up' : nc.r>cy+0.25 ? 'down' : '';
-  const hh = nc.c<cx-0.25 ? 'left' : nc.c>cx+0.25 ? 'right' : '';
-  if(vv&&hh) return vv+'-'+hh; if(vv) return vv; if(hh) return hh; return 'into the centre'; }
-function sameCell(n,nc){ const cc=cellOf(n.fx,n.fy,rect); return cc.c===nc.c&&cc.r===nc.r; }
-function anchorLandmark(){ const t=DISC.target; const vis=LM.filter(n=>inRect(n.fx,n.fy,rect));
-  if(!vis.length) return null; if(vis.some(n=>n===t)) return t;
-  const d=n=>(n.fx-t.fx)**2+(n.fy-t.fy)**2; return vis.slice().sort((a,b)=>d(a)-d(b))[0]; }
-function guidanceLine(){ const k=path.length, nc=targetPath[k];
-  if(!nc) return 'You are in the target square — look for '+DISC.target.name+'.';
-  const dir=cellDirWords(nc), a=anchorLandmark(), last=(k===targetPath.length-1);
-  if(a===DISC.target) return last ? 'Almost there — '+a.name+' is just '+dir+'.' : 'Make for '+a.name+' — dive '+dir+'.';
-  if(a && sameCell(a,nc)) return 'Dive into '+a.name+' — it is '+dir+'.';
-  if(a) return 'Head toward '+a.name+', then go '+dir+'.';
-  return 'Dive '+dir+'.'; }
-function updateTargetBanner(){ if(mode!=='discovery'||!DISC.target) return;
-  $('#tName').textContent=DISC.target.name; $('#tDesig').textContent=DISC.target.desig||'';
-  $('#tGuide').textContent=guidanceLine();
-  $('#tProg').textContent='Dive '+Math.min(path.length+1,targetPath.length)+' of '+targetPath.length; }
-function surfaceStory(n){ if(DISC.seenStories.has(n.name)) return; DISC.seenStories.add(n.name); pushTidbit({kind:'story',data:n}); }
-function maybeLesson(ctx){ if(!DATA.lessonCues) return;
-  for(const cue of DATA.lessonCues){ if(DISC.seenLessons.has(cue.key)) continue; const L=LESSONS[cue.key]; if(!L) continue;
-    const hit = (cue.at==='start' && ctx.event==='start') || (cue.onEvent && ctx.event===cue.onEvent) ||
-      (cue.atDepth!=null && (ctx.depth||0)>=cue.atDepth) ||
-      (cue.onLandmark && ctx.landmark && ctx.landmark.name===cue.onLandmark) ||
-      (cue.onLandmarkRole && ctx.landmark && cue.onLandmarkRole.test(ctx.landmark.role||''));
-    if(hit){ DISC.seenLessons.add(cue.key); pushTidbit({kind:'lesson',data:L}); return; } } }
-function pushTidbit(item){ const el=document.createElement('article'); el.className='tidbit '+item.kind;
-  if(item.kind==='story'){ const n=item.data;
-    el.innerHTML='<div class="tiKind">Landmark</div><div class="tiName">'+n.name+'</div><div class="dg">'+(n.desig||'')+'</div><div class="tiText">'+n.story+'</div>';
-    addDeep(el,n); }
-  else { const L=item.data;
-    el.innerHTML='<div class="tiKind">Navigation lesson</div><div class="tiName">'+L.title+'</div><div class="tiText">'+L.short+'</div>';
-    addDeep(el,{deep:L.deep,link:L.link}); }
-  const list=$('#feedList'); list.appendChild(el); list.classList.remove('collapsed'); $('#feedToggle').textContent='–';
-  el.scrollIntoView({behavior:'smooth',block:'nearest'});
-  while(list.children.length>14) list.removeChild(list.firstChild); }
-function addDeep(el,src){ if(!src.deep) return;
-  const b=document.createElement('button'); b.className='deepBtn'; b.textContent='Go deeper ▾';
-  const d=document.createElement('div'); d.className='deep'; d.hidden=true; renderDeep(d,src);
-  b.onclick=()=>{ d.hidden=!d.hidden; b.textContent=d.hidden?'Go deeper ▾':'Show less ▴'; };
-  el.append(b,d); }
-function discoveryArrive(){ const t=DISC.target;
-  $('#arrKick').textContent='You found it'; $('#arrName').textContent=t.name; $('#arrDesig').textContent=t.desig||'';
-  $('#arrStars').style.display='none';
-  $('#arrRank').textContent='Charted with '+DISC.wrongTurns+' course-correction'+(DISC.wrongTurns===1?'':'s')+' · '+DISC.seenStories.size+' of '+LM.length+' landmarks visited.';
-  $('#arrStory').textContent=t.story; $('#arrFact').innerHTML='<b>'+t.name+'</b> &nbsp;·&nbsp; '+t.role;
-  const ad=$('#arrDeep'); if(t.deep){ renderDeep(ad,t); ad.hidden=true; $('#arrDeepBtn').style.display=''; $('#arrDeepBtn').textContent='Go deeper into the science ▾'; } else { $('#arrDeepBtn').style.display='none'; ad.hidden=true; }
-  $('#nextBtn').style.display=''; $('#againBtn').style.display='none';
-  showScreen('screenArrive'); }
-async function runDiscoveryTour(){ if(DISC.touring) return; DISC.touring=true; DISC.phase='tour'; setChrome(false);
-  toast('Sit back — flying you to '+DISC.target.name,''); await wait(900);
-  for(let k=path.length;k<targetPath.length && DISC.autoTour;k++){ hintCell=targetPath[k]; draw(); await wait(1000);
-    const c=targetPath[k]; path.push(c); rect=rectFromPath(); fitRect(false); hintCell=null; await wait(900); draw();
-    const here=LM.find(n=>inRect(n.fx,n.fy,rect)); if(here) surfaceStory(here);
-    maybeLesson({depth:path.length, landmark:here}); updateTargetBanner(); }
-  DISC.touring=false; setChrome(true);
-  if(DISC.autoTour && isOnPath() && path.length>=targetPath.length){ DISC.phase='arrived'; discoveryArrive(); }
-  else if(!DISC.autoTour){ toast('You have the helm.',''); } }
-function toggleAutoTour(){ DISC.autoTour=!DISC.autoTour; $('#tourBtn').classList.toggle('on',DISC.autoTour);
-  if(DISC.autoTour && !DISC.touring && DISC.phase==='navigate') runDiscoveryTour(); }
-function showDiscoveryUI(){ $('#target').hidden=false; $('#feed').hidden=false; $('#tourBtn').style.display=''; }
-function hideDiscoveryUI(){ $('#target').hidden=true; $('#feed').hidden=true; $('#tourBtn').style.display='none'; DISC.autoTour=false; $('#tourBtn').classList.remove('on'); }
+  function hideFallback(){
+    var fb = document.getElementById('fallback');
+    if(fb) fb.classList.remove('show');
+  }
 
-/* ---------- hint ---------- */
-function hint(){ if(!isGuided()||demoRunning) return;
-  if(mode==='mission'){ const k=path.length; if(k<targetPath.length){ hintsUsed++; hintCell=targetPath[k]; draw();
-    toast("Try the glowing square",''); setTimeout(()=>{hintCell=null;draw();},2200); } return; }
-  // discovery
-  if(isOnPath() && path.length<targetPath.length){ DISC.hintsShown++; hintCell=targetPath[path.length]; draw(); updateTargetBanner();
-    toast("The glowing square is your next step.",''); setTimeout(()=>{hintCell=null;draw();},2600); }
-  else if(!isOnPath()){ toast("Tap Back to return to the route.",''); } }
+  var aladinReady = false;
 
-/* ---------- ui helpers ---------- */
-function renderDeep(el,n){ el.textContent=(n&&n.deep)||'';
-  if(n&&n.link&&n.link.url){ const a=document.createElement('a'); a.className='srclink';
-    a.href=n.link.url; a.target='_blank'; a.rel='noopener noreferrer';
-    a.textContent=(n.link.label||'Source')+' ↗'; el.appendChild(a); } }
-function showStory(n){ $('#storyRole').textContent=n.role; $('#storyName').textContent=n.name;
-  $('#storyDesig').textContent=n.desig||''; $('#storyText').textContent=n.story;
-  const db=$('#deepBtn'), dd=$('#storyDeep');
-  if(n.deep){ db.style.display=''; db.textContent='Go deeper ▾'; renderDeep(dd,n); dd.hidden=true; }
-  else { db.style.display='none'; dd.hidden=true; }
-  storyEl.classList.add('show'); }
-function hideStory(){ storyEl.classList.remove('show'); }
-function toast(t,k){ const el=$('#toast'); el.textContent=t; el.className='toast show '+(k||''); setTimeout(()=>el.classList.remove('show'),1600); }
-function flash(){ const f=$('#flash'); f.style.transition='none'; f.style.opacity='.55';
-  const clear=()=>{ f.style.transition='opacity .55s'; f.style.opacity='0'; };
-  requestAnimationFrame(clear); setTimeout(clear,60); }
-function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
-function setChrome(on){ $('#dock').style.visibility=on?'visible':'hidden'; }
-function showScreen(id){ ['screenStart','screenArrive'].forEach(s=>document.getElementById(s).classList.toggle('hidden',s!==id)); }
-function hideScreens(){ showScreen('__none__'); }
-function leaveToExplore(){ mode='explore'; DISC.active=false; hideDiscoveryUI(); $('#modeTag').textContent='Explore';
-  $('#missionLine').textContent='Dive anywhere. Read the stories.'; hideScreens(); home(); }
+  function go(url){ if(url){ window.location.href = url; } }
 
-/* ---------- buttons ---------- */
-$('#discoverBtn').onclick=()=>{ hideScreens(); startDiscovery(); };
-$('#exploreBtn').onclick=()=>{ leaveToExplore(); };
-$('#missionBtn').onclick=()=>{ hideScreens(); startMission(); };
-$('#againBtn').onclick=()=>{ hideScreens(); startMission(); };
-$('#nextBtn').onclick=()=>{ nextDiscoveryTarget(); };
-$('#exploreFromArr').onclick=()=>{ leaveToExplore(); };
-$('#tourBtn').onclick=toggleAutoTour;
-$('#backBtn').onclick=back; $('#homeBtn').onclick=home; $('#hintBtn').onclick=hint;
-$('#menuBtn').onclick=()=>showScreen('screenStart');
-$('#feedToggle').onclick=()=>{ const l=$('#feedList'); l.classList.toggle('collapsed'); $('#feedToggle').textContent=l.classList.contains('collapsed')?'+':'–'; };
-$('#deepBtn').onclick=()=>{ const dd=$('#storyDeep'); dd.hidden=!dd.hidden; $('#deepBtn').textContent=dd.hidden?'Go deeper ▾':'Show less ▴'; };
-$('#arrDeepBtn').onclick=()=>{ const dd=$('#arrDeep'); dd.hidden=!dd.hidden; $('#arrDeepBtn').textContent=dd.hidden?'Go deeper into the science ▾':'Show less ▴'; };
+  function initAladin(){
+    var aladin = A.aladin('#aladin-lite-div', {
+      survey: 'P/DSS2/color',   // real colour optical all-sky HiPS (loaded cross-origin from CDS)
+      projection: 'AIT',        // Hammer-Aitoff: shows a wide swath of the whole sky
+      fov: 220,                 // wide enough to hold all six footprints at once
+      target: '159 -42',        // southern Milky Way; keeps all six fields on screen
+      cooFrame: 'ICRS',
+      selectionMode: 'skewer',  // lets a click INSIDE a footprint select it (not just the edge)
+      showProjectionControl: false,
+      showZoomControl: true,
+      showFullscreenControl: false,
+      showLayersControl: false,
+      showSettingsControl: false,
+      showShareControl: false,
+      showSimbadPointerControl: false,
+      showContextMenu: false,
+      showReticle: false,
+      showCooGrid: false,
+      showFrame: false
+    });
 
-window.addEventListener('load',main);
+    // Make sure we land on the intended wide southern view.
+    try { aladin.setProjection('AIT'); } catch(e){}
+    try { aladin.gotoRaDec(159, -42); } catch(e){}
+    try { aladin.setFoV(220); } catch(e){}
+
+    // --- Footprint polygons: the real on-sky shape & size of each image -------
+    var overlay = A.graphicOverlay({ color:'#7fc4ff', lineWidth:3 });
+    aladin.addOverlay(overlay);
+    FIELDS.forEach(function(f){
+      var poly = A.polygon(f.corners, {
+        color:'#7fc4ff',
+        lineWidth:3,
+        fill:true,
+        fillColor:'rgba(127,196,255,0.14)',
+        hoverColor:'#d8ecff'
+      });
+      poly.myUrl = urlFor(f.slug);   // overlay shapes carry no .data; stash our link
+      overlay.addFootprints(poly);
+    });
+
+    // --- Labelled, always-clickable markers at each field centre --------------
+    var cat = A.catalog({
+      name: 'Roman first-light fields',
+      shape: 'circle',
+      sourceSize: 16,
+      color: '#7fc4ff',
+      displayLabel: true,
+      labelColumn: 'name',
+      labelColor: '#eef4ff',
+      labelFont: "13px 'Orbitron', sans-serif"
+    });
+    aladin.addCatalog(cat);
+    cat.addSources(FIELDS.map(function(f){
+      return A.source(f.ra, f.dec, {
+        name: f.name,
+        title: f.title,
+        slug: f.slug,
+        url: urlFor(f.slug)
+      });
+    }));
+
+    // --- Clicking on/near a footprint opens that image's game -----------------
+    // In this Aladin build, catalog-source clicks do NOT fire 'objectClicked'; the
+    // reliable signal is the generic 'click' event, which carries the sky (ra,dec)
+    // of the tap. So we navigate to whichever field centre is nearest the tap,
+    // within a generous angular tolerance. The six fields are >15 deg apart, so the
+    // nearest is never ambiguous, and the tolerance makes each one an easy tap target.
+    function angSep(ra1,dec1,ra2,dec2){
+      var d=Math.PI/180, b1=dec1*d, b2=dec2*d;
+      var h=Math.sin((b2-b1)/2); h=h*h;
+      h+=Math.cos(b1)*Math.cos(b2)*Math.pow(Math.sin((ra2-ra1)*d/2),2);
+      return 2*Math.asin(Math.min(1,Math.sqrt(h)))/d;
+    }
+    function nearestField(ra,dec){
+      var best=null, bd=1e9;
+      FIELDS.forEach(function(f){ var s=angSep(ra,dec,f.ra,f.dec); if(s<bd){ bd=s; best=f; } });
+      return (best && bd <= Math.max(5, best.fovW)) ? best : null;
+    }
+    aladin.on('click', function(o){
+      if(!o || o.isDragging || typeof o.ra!=='number' || typeof o.dec!=='number') return;
+      var f = nearestField(o.ra, o.dec);
+      if(f) go(urlFor(f.slug));
+    });
+
+    // Pointer feedback: show a pointer cursor when hovering on/near a footprint.
+    var cv0 = document.querySelector('#aladin-lite-div canvas');
+    aladin.on('mouseMove', function(o){
+      if(!cv0) return;
+      var near = (o && typeof o.ra==='number') ? nearestField(o.ra,o.dec) : null;
+      cv0.style.cursor = near ? 'pointer' : 'grab';
+    });
+
+    aladinReady = true;
+    hideFallback();
+  }
+
+  // ---- Boot, with graceful fallback -----------------------------------------
+  function boot(){
+    if(window.__aladinScriptFailed || typeof A === 'undefined' || !A.init){
+      showFallback();
+      return;
+    }
+    A.init.then(function(){
+      try { initAladin(); }
+      catch(err){ console.error('Aladin init error:', err); showFallback(); }
+    }).catch(function(err){
+      console.error('Aladin unavailable:', err); // e.g. WebGL2 not supported
+      showFallback();
+    });
+    // Safety net: if nothing rendered after a while, reveal the link list.
+    setTimeout(function(){ if(!aladinReady) showFallback(); }, 9000);
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
 </script>
 </body>
 </html>
