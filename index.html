@@ -62,6 +62,16 @@
   #fallback a.card .ti{font-family:Orbitron;font-size:10px;letter-spacing:.12em;color:var(--warm);margin-top:5px;text-transform:uppercase}
   #fallback a.card .co{font-size:11px;color:var(--dim);margin-top:7px;font-variant-numeric:tabular-nums}
   #fallback .note{margin-top:18px;font-size:12px;color:var(--dim)}
+
+  /* ---------- Constellation reveal (on hover) ---------- */
+  #conReveal{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:12;
+    pointer-events:none;opacity:0;transition:opacity .16s ease;text-align:center;
+    background:rgba(8,12,26,.74);border:1px solid var(--line);border-radius:999px;
+    padding:9px 20px;backdrop-filter:blur(7px);max-width:92vw;line-height:1.25}
+  #conReveal.show{opacity:1}
+  #conReveal b{font-family:Orbitron;font-weight:700;letter-spacing:.14em;color:#ffd486;font-size:15px}
+  #conReveal span{color:var(--dim);font-size:13px}
+  #conReveal em{display:block;color:#cdddf7;font-style:normal;font-size:12px;letter-spacing:.02em;margin-top:2px}
 </style>
 </head>
 <body>
@@ -75,6 +85,9 @@
   <p class="tag">Six windows onto the sky from NASA's Roman Space Telescope — tap one to dive in.</p>
   <span class="hint"><span class="dot"></span>Each glowing box is a real patch of the real sky · tap a footprint</span>
 </header>
+
+<!-- Constellation reveal (populated on hover) -->
+<div id="conReveal"></div>
 
 <!-- Credit -->
 <div id="credit">
@@ -94,6 +107,8 @@
 <!-- Aladin Lite v3 -->
 <script src="https://aladin.cds.unistra.fr/AladinLite/api/v3/latest/aladin.js" charset="utf-8"
         onerror="window.__aladinScriptFailed=true;"></script>
+<!-- Constellation stick-figure data (88 IAU figures; derived from d3-celestial, MIT) -->
+<script src="data/constellations.js" charset="utf-8"></script>
 
 <script>
 (function(){
@@ -124,6 +139,12 @@
       corners:[[52.34123,-52.05833],[51.94502,-52.96328],[52.96564,-53.12395],[53.34235,-52.21572]] }
   ];
   var urlFor = function(slug){ return 'panels.html?set=' + encodeURIComponent(slug); };
+
+  // Host constellation (IAU abbrev) for each Roman field — computed with astropy.
+  var HOSTCON = { 'carina':'Car', 'orion-nebula':'Ori', 'galactic-center':'Sgr',
+                  'large-magellanic-cloud':'Dor', 'fornax-a':'For', 'abell-3128':'Hor' };
+  FIELDS.forEach(function(f){ f.con = HOSTCON[f.slug]; });
+  function normRA(r){ return (r < 0) ? r + 360 : r; }
 
   // ---- Build the fallback link cards (also the no-JS-needed safety net) -------
   (function buildFallback(){
@@ -181,6 +202,44 @@
     try { aladin.gotoRaDec(159, -42); } catch(e){}
     try { aladin.setFoV(220); } catch(e){}
     window.__al = aladin;  // handle for view capture / diagnostics
+
+    // --- Constellation stick figures: the sky's reference framework ------------
+    // Faint lines for all 88; the six that host a Roman image are brighter + named,
+    // and light up on hover. Figures: IAU stick figures (via d3-celestial, MIT).
+    var CON = window.CONSTELLATIONS || [];
+    var conById = {}; CON.forEach(function(c){ conById[c.id] = c; });
+    var hostIds = {}; FIELDS.forEach(function(f){ if(f.con) hostIds[f.con] = true; });
+    var COL_FAINT='rgba(140,170,225,0.20)', COL_HOST='rgba(165,195,245,0.52)', COL_HI='#ffd486';
+    var conLayer = A.graphicOverlay({ color: COL_FAINT, lineWidth: 1 });
+    aladin.addOverlay(conLayer);
+    var polysByCon = {};
+    CON.forEach(function(c){
+      var isHost = !!hostIds[c.id], arr = [];
+      (c.lines || []).forEach(function(seg){
+        if(!seg || seg.length < 2) return;
+        var pl = A.polyline(seg, { color: isHost ? COL_HOST : COL_FAINT, lineWidth: isHost ? 1.7 : 1 });
+        conLayer.addFootprints(pl); arr.push(pl);
+      });
+      if(isHost) polysByCon[c.id] = arr;
+    });
+    // Names of the six host constellations, placed at each figure's centre.
+    var conLabels = A.catalog({ name:'Constellations', shape:'square', sourceSize:10,
+      color:'rgba(0,0,0,0)', displayLabel:true, labelColumn:'label',
+      labelColor:'rgba(196,212,246,0.80)', labelFont:"12px 'Orbitron', sans-serif" });
+    aladin.addCatalog(conLabels);
+    FIELDS.forEach(function(f){
+      var c = conById[f.con];
+      if(c && c.label) conLabels.addSources([ A.source(normRA(c.label[0]), c.label[1], { label: c.name.toUpperCase() }) ]);
+    });
+    // Fainter names for every other constellation (sky-wide orientation reference).
+    var conLabelsAll = A.catalog({ name:'Constellations (all)', shape:'square', sourceSize:10,
+      color:'rgba(0,0,0,0)', displayLabel:true, labelColumn:'label',
+      labelColor:'rgba(178,198,234,0.40)', labelFont:"10px 'Inter', sans-serif" });
+    aladin.addCatalog(conLabelsAll);
+    CON.forEach(function(c){
+      if(hostIds[c.id] || !c.label) return;         // hosts already labelled prominently above
+      conLabelsAll.addSources([ A.source(normRA(c.label[0]), c.label[1], { label: c.name }) ]);
+    });
 
     // --- Footprint polygons: the real on-sky shape & size of each image -------
     var overlay = A.graphicOverlay({ color:'#7fc4ff', lineWidth:3 });
@@ -241,12 +300,35 @@
       if(f) go(urlFor(f.slug));
     });
 
-    // Pointer feedback: show a pointer cursor when hovering on/near a footprint.
+    // Pointer feedback + constellation reveal on hover over a footprint.
     var cv0 = document.querySelector('#aladin-lite-div canvas');
+    var reveal = document.getElementById('conReveal');
+    var curHi = null;
+    function paint(cid, color, lw){
+      var arr = polysByCon[cid];
+      if(arr) arr.forEach(function(pl){ pl.setColor(color); pl.setLineWidth(lw); });
+    }
+    function setHi(f){
+      var cid = f && f.con;
+      if(cid === curHi) return;
+      if(curHi) paint(curHi, COL_HOST, 1.7);        // revert previous
+      curHi = cid || null;
+      if(curHi){
+        paint(curHi, COL_HI, 2.6);
+        var c = conById[curHi];
+        if(reveal && c){
+          reveal.innerHTML = '<b>'+c.name.toUpperCase()+'</b>' +
+            (c.meaning && c.meaning!==c.name ? ' <span>· the '+c.meaning+'</span>' : '') +
+            '<em>contains '+f.name+'</em>';
+          reveal.classList.add('show');
+        }
+      } else if(reveal){ reveal.classList.remove('show'); }
+      if(conLayer.reportChange) conLayer.reportChange();
+    }
     aladin.on('mouseMove', function(o){
-      if(!cv0) return;
       var near = (o && typeof o.ra==='number') ? nearestField(o.ra,o.dec) : null;
-      cv0.style.cursor = near ? 'pointer' : 'grab';
+      if(cv0) cv0.style.cursor = near ? 'pointer' : 'grab';
+      setHi(near);
     });
 
     aladinReady = true;
